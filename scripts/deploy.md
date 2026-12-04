@@ -301,10 +301,23 @@ Check the status and logs for any issues:
 
 ### 7. Configure Nginx to Proxy Pass to Gunicorn
 
-Install Nginx if it isn’t installed already:
+Install Nginx from nginx.org's mainline repo, not Ubuntu's (the droplet runs Ubuntu
+24.10, which is EOL; nginx.org stopped building for it at 1.29.1, so use the `noble`
+build, which runs fine on it). Key fingerprints to expect are on
+https://nginx.org/en/linux_packages.html:
 
-    sudo apt update
-    sudo apt install nginx
+    curl -fsS https://nginx.org/keys/nginx_signing.key | gpg --dearmor | sudo tee /usr/share/keyrings/nginx-archive-keyring.gpg >/dev/null
+    echo "deb [signed-by=/usr/share/keyrings/nginx-archive-keyring.gpg] https://nginx.org/packages/mainline/ubuntu noble nginx" | sudo tee /etc/apt/sources.list.d/nginx.list
+    printf "Package: *\nPin: origin nginx.org\nPin: release o=nginx\nPin-Priority: 900\n" | sudo tee /etc/apt/preferences.d/99nginx
+    sudo apt update && sudo apt install nginx && sudo apt-mark hold nginx
+    sudo rm /etc/nginx/conf.d/default.conf
+
+nginx.org's `nginx.conf` differs from Ubuntu's layout, which the rest of this guide and
+`deploy/geoip-setup.sh` assume. In `/etc/nginx/nginx.conf` set `user www-data;`, add
+`include /etc/nginx/modules-enabled/*.conf;` at the top level and
+`include /etc/nginx/sites-enabled/*;` inside `http`, and create those two directories
+plus `sites-available`. nginx.org ships no GeoIP2 module; the deploy builds one (§12),
+and the hold stops apt moving nginx to a version that module was not built for (§13).
 
 Open the Nginx configuration file (or create a new one for your site):
 
@@ -696,9 +709,13 @@ The `env_keep` line is what lets the credentials reach the script; without it
 
 Every step is idempotent, so a redeploy is a cheap no-op once set up:
 
-1. Installs `libnginx-mod-http-geoip2` and `geoipupdate` (skipped if present).
-   A dynamic module is only picked up by a full nginx *restart*, so the run that
-   first activates GeoIP2 restarts nginx; later runs only reload it.
+1. Installs `geoipupdate` (skipped if present), and builds the GeoIP2 module with
+   `deploy/build-geoip2-module.sh` unless
+   `/etc/nginx/modules-enabled/50-mod-http-geoip2.conf` is stamped with the
+   installed nginx version (nginx.org ships no GeoIP2 module, and a dynamic module
+   loads only into the exact version it was built for). A new module is only
+   picked up by a full nginx *restart*, so a run that builds one, or first
+   activates GeoIP2, restarts nginx; later runs only reload it.
 2. Writes `/etc/GeoIP.conf` (mode 600) from the two secrets, pinning
    `DatabaseDirectory` to `/var/lib/GeoIP`. The directory is pinned rather than
    left to the package default, which differs between geoipupdate versions.
@@ -719,7 +736,7 @@ Every step is idempotent, so a redeploy is a cheap no-op once set up:
 
 Check the module and database are in place:
 
-    nginx -V 2>&1 | grep -o geoip2
+    cat /etc/nginx/modules-enabled/50-mod-http-geoip2.conf   # stamped with `nginx -v`'s version
     ls -l /var/lib/GeoIP/GeoLite2-Country.mmdb
     systemctl status geoipupdate.timer
 
@@ -749,3 +766,29 @@ this leaves the existing config in place on the server. To actually turn it off:
     sudo rm /etc/nginx/conf.d/geoip2.conf
     sudo sed -i '/geoip2-block.conf/d' /etc/nginx/sites-available/bggd
     sudo nginx -t && sudo systemctl reload nginx
+
+### 13. Upgrading nginx
+
+nginx comes from nginx.org's mainline repo (§7) and is held (`apt-mark hold nginx`),
+because the locally built GeoIP2 module loads only into the nginx version it was built
+for: an unplanned upgrade would leave nginx unable to restart or reload. List versions
+with `apt-cache policy nginx`, then build the module first and upgrade second:
+
+    v=1.31.11   # the target version
+    sudo bash /home/bgg/bggd/deploy/build-geoip2-module.sh $v
+    sudo apt-mark unhold nginx
+    sudo apt update && sudo apt install -o Dpkg::Options::=--force-confold nginx=$v-1~noble
+    sudo apt-mark hold nginx
+    sudo nginx -t && sudo systemctl restart nginx
+    curl -sI https://bggdata.co.za/ | grep -i ^server   # expect nginx/$v
+
+Building first is safe: the running nginx keeps the module it already loaded (the
+script swaps the file by rename), and a reload before the upgrade just fails and keeps
+the old config. `--force-confold` keeps the edited `nginx.conf`. Upgrading without building
+first takes the site down: apt's `needrestart` restarts nginx, which then fails on
+`module ... version`. Fix it with the build script and no argument (it builds for the
+installed nginx), then `sudo systemctl restart nginx`. A deploy would also rebuild it.
+
+Upgraded from Ubuntu's 1.26.0 to nginx.org's 1.31.10 on 2026-11-27 (Ubuntu's
+`libnginx-mod-http-geoip2` and `libnginx-mod-stream` removed; the server's `nginx.conf`
+kept). Backup of the old `/etc/nginx`: `/root/nginx-etc-backup-20261127-124411.tgz`.

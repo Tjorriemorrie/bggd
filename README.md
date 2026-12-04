@@ -18,9 +18,9 @@ so imperfect: a shop's own site, where every link here ends up, is the final wor
   which shop it is at, and how far that sits below (or above) the 90-day market average.
 - **Keeps the price history.** Each listing is priced daily, so a game's page shows every
   shop's line over time plus a rolling market average.
-- **Covers the market.** 17 shop scrapers (14 currently live), joined to BGG identity so
-  the same game across shops is the same game. Browsable by category: board games, card
-  games, tabletop, RPG, accessories, bundles and other.
+- **Covers the market.** 17 shop scrapers (14 live), joined to BGG identity so the same game
+  across shops is one game. Browsable by category (board and card games, tabletop, RPG,
+  accessories, bundles, other); in stock leads under any search or sort (Stock won't sort).
 - **Sleeves by card size** (`/sleeves`). Every sleeve whose size the shop printed in its
   name. Sold-out sleeves sit at the bottom under any sort, struck through, at their last
   in-stock price. A card's width × height ranks the sheet in the browser: sizes within
@@ -97,4 +97,4 @@ bypass the VPN. Both shops took ~17 min on 2026-11-17. **Bare-IP requests** (sca
 | Frontend | Server-rendered Django templates, Bootstrap 5.3, htmx — no SPA |
 | Tables, filters, graphs | django-tables2, django-filter; Plotly, rendered server-side |
 | Scraping | requests, BeautifulSoup, Botasaurus |
-| Hosting | DigitalOcean, deployed by GitHub Actions on a `v*` tag |
+| Hosting | DigitalOcean droplet (Ubuntu 24.10, EOL) behind nginx 1.31 mainline from nginx.org, held because its GeoIP2 module is built locally (`deploy/build-geoip2-module.sh`; upgrade steps in `scripts/deploy.md` §13); deployed by GitHub Actions on a `v*` tag |

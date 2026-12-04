@@ -7,6 +7,7 @@ REPO_DIR=/home/bgg/bggd
 NGINX_SITE=/etc/nginx/sites-available/bggd
 NGINX_CONF=/etc/nginx/conf.d/geoip2.conf
 SNIPPET=/etc/nginx/snippets/geoip2-block.conf
+MODULE_CONF=/etc/nginx/modules-enabled/50-mod-http-geoip2.conf
 GEOIP_DIR=/var/lib/GeoIP
 MMDB=$GEOIP_DIR/GeoLite2-Country.mmdb
 
@@ -23,17 +24,27 @@ if [ -f "$NGINX_CONF" ]; then
     had_conf=1
 fi
 
-# 1. Packages. A newly installed dynamic module is only picked up by a full
-#    nginx restart, so remember whether we installed one.
+# 1. geoipupdate, and the GeoIP2 module. nginx comes from nginx.org, which
+#    ships no GeoIP2 module, so build-geoip2-module.sh compiles one for the
+#    installed nginx and stamps its conf with that version. A newly built
+#    dynamic module is only picked up by a full nginx restart.
 nginx_restart_needed=0
-if dpkg -s libnginx-mod-http-geoip2 geoipupdate >/dev/null 2>&1; then
-    echo "🌍 GeoIP2 packages already installed, skipping apt"
+if dpkg -s geoipupdate >/dev/null 2>&1; then
+    echo "🌍 geoipupdate already installed, skipping apt"
 else
-    echo "🌍 Installing GeoIP2 packages"
+    echo "🌍 Installing geoipupdate"
     apt-get update -qq
-    apt-get install -y libnginx-mod-http-geoip2 geoipupdate
+    apt-get install -y geoipupdate
+fi
+nginx_version=$(nginx -v 2>&1 | sed -n 's|^nginx version: nginx/\([0-9.]*\).*|\1|p')
+module_stamp="# Built by deploy/build-geoip2-module.sh for nginx $nginx_version"
+if grep -qxF "$module_stamp" "$MODULE_CONF" 2>/dev/null; then
+    echo "🌍 GeoIP2 module already built for nginx $nginx_version"
+else
+    echo "🌍 GeoIP2 module missing or built for another nginx, building for $nginx_version"
+    bash "$REPO_DIR/deploy/build-geoip2-module.sh" "$nginx_version"
     nginx_restart_needed=1
-    echo "🌍 GeoIP2 packages installed, nginx will be restarted rather than reloaded"
+    echo "🌍 GeoIP2 module built, nginx will be restarted rather than reloaded"
 fi
 
 # 2. MaxMind credentials

@@ -57,9 +57,12 @@ class ListingTable(tables.Table):
         initial_sort_descending=True,
         attrs={'td': {'class': 'roster-num'}},
     )
+    # In-stock listings lead the sheet under every sort (see _handle_ordering),
+    # so sorting on stock itself would change nothing.
     in_stock = Column(
         verbose_name='Stock',
         empty_values=(),
+        orderable=False,
         attrs={'th': {'class': 'roster-mark'}, 'td': {'class': 'roster-mark'}},
     )
     is_new = Column(
@@ -93,11 +96,13 @@ class ListingTable(tables.Table):
             raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{item}'")
 
     def _handle_ordering(self, field_name, queryset, is_descending):
-        """Handle ordering for all fields."""
+        """Order on the column asked for, within in-stock first, then sold out."""
         str_field_name = f'-{field_name}' if is_descending else field_name
-        required_ordering = [str_field_name] + [
+        # Stock leads whatever column is sorted, so a visitor never pages past sold-out
+        # listings to reach one they can buy; discount and price break the ties.
+        required_ordering = ['-in_stock', str_field_name] + [
             default_field
-            for default_field in ['-in_stock', '-discount', '-price']
+            for default_field in ['-discount', '-price']
             if default_field not in (field_name, f'-{field_name}')
         ]
 
@@ -115,6 +120,7 @@ class ListingTable(tables.Table):
             created_ordering.append(order_field)
 
         queryset = queryset.order_by(*created_ordering)
+        logger.info(f'📋 Sorted listings, in stock first: ordering={required_ordering}')
         return queryset, True
 
     def render_img(self, value: str, record: Listing):
