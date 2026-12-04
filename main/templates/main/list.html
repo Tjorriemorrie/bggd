@@ -11,6 +11,8 @@
             <span class="sheet-head-scope">{{ table.paginator.count }} records</span>
         </div>
 
+        {% block subnav %}{% endblock %}
+
         <div class="list-toolbar">
             {% comment %}One field, rendered by hand so the label is real and the
             control is the sheet's own instrument, not a bootstrap widget.{% endcomment %}

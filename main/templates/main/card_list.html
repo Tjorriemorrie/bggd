@@ -1,0 +1,52 @@
+{% extends 'main/list.html' %}
+
+{% block title %}{{ card_line.name }} - Card Games - BGG Data{% endblock %}
+
+{% block head %}
+    {{ card_line_urls|json_script:'card-line-urls' }}
+    <script>
+        // The last card game line picked lives in this browser, as the pins do:
+        // there is no account to keep it on. A sheet whose address names its line
+        // remembers it; the bare /card/ sheet goes on to the remembered line before
+        // it paints, so the visitor never sees the default flash past.
+        (function () {
+            var KEY = 'bggd.cardLine';
+            var line = '{{ card_line.slug }}';
+            try {
+                if ({{ card_line_picked|yesno:'true,false' }}) {
+                    localStorage.setItem(KEY, line);
+                    return;
+                }
+                var urls = JSON.parse(document.getElementById('card-line-urls').textContent);
+                var saved = localStorage.getItem(KEY);
+                if (saved && saved !== line && urls[saved]) {
+                    location.replace(urls[saved] + location.search);
+                }
+            } catch (e) {
+                // Storage denied: the sheet stays on the default line.
+            }
+        })();
+    </script>
+{% endblock %}
+
+{% block subnav %}
+    {% comment %}The lines are ruled as a chart: each kind of card game heads its own
+    columns in ink, and the line on the sheet is printed in ink. One line is always
+    on, so there is no "all".{% endcomment %}
+    <nav class="lines" aria-label="Card game lines">
+        {% for kind, lines in card_line_groups %}
+            <div class="lines-group">
+                <span class="lines-kind" id="lines-kind-{{ forloop.counter }}">{{ kind }}</span>
+                <ul class="lines-row" aria-labelledby="lines-kind-{{ forloop.counter }}">
+                    {% for line in lines %}
+                        <li class="lines-cell">
+                            <a class="lines-link" href="{% url 'card-line-list' line.slug %}"
+                               {% if line.name != line.label %}title="{{ line.name }}"{% endif %}
+                               {% if line.slug == card_line.slug %}aria-current="page"{% endif %}>{{ line.label }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endfor %}
+    </nav>
+{% endblock %}

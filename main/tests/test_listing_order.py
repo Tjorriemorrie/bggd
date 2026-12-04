@@ -15,12 +15,13 @@ class CardListStockFirstTests(TestCase):
     def setUpTestData(cls):
         shop = Shop.objects.create(name='Shop', slug='shop')
         # Sold-out rows are named and priced so a naive sort would put them first.
+        # All are Magic, the line the sheet opens on.
         rows = [
-            ('A Card Game', True, Decimal('900')),
-            ('Card Clash', True, Decimal('100')),
-            ('Aardvark Cards', False, None),
-            ('Zebra Cards', False, Decimal('50')),
-            ('Unrelated', False, None),
+            ('MTG A Card Game', True, Decimal('900')),
+            ('MTG Card Clash', True, Decimal('100')),
+            ('MTG Aardvark Cards', False, None),
+            ('MTG Zebra Cards', False, Decimal('50')),
+            ('MTG Unrelated', False, None),
         ]
         for i, (name, in_stock, price) in enumerate(rows):
             Listing.objects.create(
@@ -49,10 +50,10 @@ class CardListStockFirstTests(TestCase):
     def test_search_still_filters_and_sorts_within_stock(self):
         _, records = self._sheet('query=card&sort=name')
         assert [r.name for r in records] == [
-            'A Card Game',
-            'Card Clash',
-            'Aardvark Cards',
-            'Zebra Cards',
+            'MTG A Card Game',
+            'MTG Card Clash',
+            'MTG Aardvark Cards',
+            'MTG Zebra Cards',
         ]
 
     def test_stock_column_cannot_be_sorted(self):

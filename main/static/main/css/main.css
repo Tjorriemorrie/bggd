@@ -2146,6 +2146,136 @@ a.crt-name:hover {
     margin-bottom: var(--s5);
 }
 
+/* ----------------------------------------------------------------- LINES -- */
+
+/* The card game lines, ruled like a chart: each kind of card game heads its own
+   columns in ink, its lines sit in the cells beneath, and the line on the sheet
+   is printed in ink. One line is always on. On a desktop it is one row; below the
+   rail breakpoint each kind takes its own row and its lines wrap. */
+.lines {
+    display: flex;
+    border: var(--rule-ink);
+    border-radius: var(--r-cut);
+    background: var(--sheet);
+    margin-bottom: var(--s4);
+    /* Every line fits one row from the rail breakpoint up; a wider fallback font
+       scrolls the chart rather than cutting a line off. */
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.lines-group {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.lines-kind {
+    background: var(--ink);
+    color: var(--on-ink-2);
+    padding: var(--s1) var(--s3);
+    font-family: var(--font-display);
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    white-space: nowrap;
+}
+
+/* A sand column rule in the ink head, an ink rule between the kinds below it. */
+.lines-group + .lines-group .lines-kind {
+    border-left: 1px solid var(--on-ink-edge);
+}
+
+.lines-group + .lines-group .lines-row {
+    border-left: var(--rule-ink);
+}
+
+.lines-row {
+    flex: 1;
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lines-cell {
+    flex: 1 1 auto;
+    display: flex;
+}
+
+.lines-cell + .lines-cell {
+    border-left: var(--rule);
+}
+
+.lines-link {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: var(--s2);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.lines-link:hover {
+    background: var(--sand);
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.lines-link[aria-current='page'] {
+    background: var(--ink);
+    color: var(--sand);
+}
+
+/* The chart clips its corners, so the ring is drawn inside the cell. */
+.lines-link:focus-visible {
+    outline-offset: -4px;
+}
+
+.lines-link[aria-current='page']:focus-visible {
+    outline-color: var(--crimson-lit);
+}
+
+@media (max-width: 999.98px) {
+    .lines {
+        flex-direction: column;
+    }
+
+    .lines-group + .lines-group {
+        border-top: var(--rule-ink);
+    }
+
+    .lines-group + .lines-group .lines-kind,
+    .lines-group + .lines-group .lines-row {
+        border-left: 0;
+    }
+
+    /* Wrapped cells draw their rules on the left and top, pulled back a pixel
+       so the rules at the row's edges fall outside it and are clipped. */
+    .lines-row {
+        flex-wrap: wrap;
+        overflow: hidden;
+    }
+
+    .lines-cell,
+    .lines-cell + .lines-cell {
+        border-left: var(--rule);
+        border-top: var(--rule);
+        margin: -1px 0 0 -1px;
+    }
+}
+
 /* ------------------------------------------------------------------- FIT -- */
 
 /* The sleeve sheet asks for a card, not a name: two figures on one instrument,

@@ -393,6 +393,14 @@ A sticky ink chrome with a crimson hairline beneath it: brand and search on the 
 a rail of sections below. Sections are label type; the current one takes sand with a
 crimson underline. Below 1000px the rail collapses behind a three-bar toggle.
 
+### Lines (card game selector)
+The card games sheet shows one card game line at a time, picked from a chart ruled into the
+sheet between the title rule and the search instrument: an ink head row names each kind
+(trading card games, living card games, deckbuilders) over its own columns, sand hairlines
+part the cells, and the line on the sheet is filled ink with sand type (`aria-current`). One
+line is always on; there is no "all". It is one row from 1000px up (short labels, the full
+name in the title); below that each kind takes its own row and its cells wrap, never scroll.
+
 ### Empty states
 A ruled sand panel with a title, one sentence explaining why it is empty in the product's
 own terms, and the routes out: a commit key to clear the search and a ghost key back to

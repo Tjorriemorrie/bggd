@@ -2,15 +2,17 @@ import logging
 from decimal import Decimal, InvalidOperation
 
 from django.core.handlers.wsgi import WSGIRequest
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import DetailView
 from django_filters.views import FilterMixin
 from django_tables2 import SingleTableView
 
+from main.card_games import CARD_LINE_GROUPS, CARD_LINES, CARD_LINES_BY_SLUG, DEFAULT_CARD_LINE
 from main.constants import (
     CATEGORY_ACCESSORIES,
     CATEGORY_CARD_GAME,
@@ -448,18 +450,31 @@ def game_prices_graph_view(request: WSGIRequest, pk: int):
 
 
 class CardListView(SingleTableView, FilterMixin):
+    """The card games roster, one card game line at a time.
+
+    The line is the outermost filter: search, stock and column sorts all work
+    inside it. `/card/` opens on the default line, `/card/<line>/` on the one
+    named, and the sheet remembers the last line picked in the browser.
+    """
+
     model = Listing
     ordering = ['-in_stock', '-bgg_looked_at', '-updated_at', '-created_at']
     filterset_class = ListingFilter
     table_class = ListingTable
-    template_name = 'main/list.html'
+    template_name = 'main/card_list.html'
     paginate_by = 50
 
     def get_queryset(self):
-        """Get query."""
+        """Card game listings of the line on the sheet, before search and sort."""
+        slug = self.kwargs.get('line')
+        self.card_line = CARD_LINES_BY_SLUG.get(slug) if slug else DEFAULT_CARD_LINE
+        if self.card_line is None:
+            logger.warning(f'⚠️ Unknown card game line: line={slug!r}')
+            raise Http404(f'No card game line {slug!r}')
         queryset = super().get_queryset()
-        queryset = queryset.filter(category=CATEGORY_CARD_GAME)
+        queryset = queryset.filter(category=CATEGORY_CARD_GAME).filter(self.card_line.match)
         self.filterset = self.filterset_class(self.request.GET, queryset=queryset)
+        logger.info(f'🃏 Listing card games: line={self.card_line.slug}, picked={bool(slug)}')
         return self.filterset.qs
 
     def get_context_data(self, **kwargs):
@@ -468,6 +483,18 @@ class CardListView(SingleTableView, FilterMixin):
         context['filtering'] = self.filterset
         context['facet'] = 'Card Games'
         context['nav'] = 'card'
+        context['card_line'] = self.card_line
+        context['card_line_groups'] = CARD_LINE_GROUPS
+        # Only a line named in the address is remembered; the bare sheet sends the
+        # browser on to the line it remembers instead.
+        context['card_line_picked'] = 'line' in self.kwargs
+        context['card_line_urls'] = {
+            line.slug: reverse('card-line-list', args=[line.slug]) for line in CARD_LINES
+        }
+        logger.info(
+            f'🃏 Rendering card games: line={self.card_line.slug}, '
+            f'records={context["table"].paginator.count}'
+        )
         return context
 
 

@@ -1,8 +1,6 @@
 # BGG Data
 
-**What a game actually costs in South Africa.**
-
-Live at **[bggdata.co.za](https://bggdata.co.za)**
+**What a game actually costs in South Africa.** Live at **[bggdata.co.za](https://bggdata.co.za)**
 
 BGG Data tracks board game prices across South African online shops, matches each listing
 to its [BoardGameGeek](https://boardgamegeek.com) record and records the price daily, so
@@ -21,6 +19,9 @@ so imperfect: a shop's own site, where every link here ends up, is the final wor
 - **Covers the market.** 17 shop scrapers (14 live), joined to BGG identity so the same game
   across shops is one game. Browsable by category (board and card games, tabletop, RPG,
   accessories, bundles, other); in stock leads under any search or sort (Stock won't sort).
+- **Card games, one line at a time** (`/card/<line>/`). 12 lines in three kinds (trading, living,
+  deckbuilders), matched by listing name (`main/card_games.py`; no match, no tab); search and
+  sort work inside one. `/card/` opens on Magic, or the last line picked (`bggd.cardLine`).
 - **Sleeves by card size** (`/sleeves`). Every sleeve whose size the shop printed in its
   name. Sold-out sleeves sit at the bottom under any sort, struck through, at their last
   in-stock price. A card's width × height ranks the sheet in the browser: sizes within
@@ -34,8 +35,7 @@ so imperfect: a shop's own site, where every link here ends up, is the final wor
   have been logged since its last play (54 games played → 162 plays). Counted in plays, not
   days, the bar grows with the collection, comes sooner for frequent players, and never
   trips for a player who stopped logging.
-- **No accounts, no ads, no affiliate links.** It is anonymous and free, and every
-  outbound shop link is a plain link.
+- **No accounts, no ads, no affiliate links.** Anonymous and free; every shop link is plain.
 
 Price history for Wingspan across fourteen shops, with the market average dashed in red:
 

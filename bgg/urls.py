@@ -76,6 +76,11 @@ urlpatterns = [
         name='card-list',
     ),
     path(
+        'card/<slug:line>/',
+        cache_page(settings.VIEW_CACHE)(views.CardListView.as_view()),
+        name='card-line-list',
+    ),
+    path(
         'tabletop/',
         cache_page(settings.VIEW_CACHE)(views.TabletopListView.as_view()),
         name='tabletop-list',
