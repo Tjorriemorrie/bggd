@@ -39,7 +39,9 @@ CARD_LINES = (
         'Magic',
         'Magic: The Gathering',
         KIND_TCG,
-        _named('mtg', 'magic: the gathering', 'magic the gathering'),
+        # Two sets some shops list without the game's name.
+        _named('mtg', 'magic: the gathering', 'magic the gathering')
+        | _named('murders at karlov manor', 'commander legends'),
     ),
     CardLine('pokemon', 'Pokémon', 'Pokémon', KIND_TCG, _named('pokemon', 'pokémon')),
     CardLine(
@@ -62,7 +64,8 @@ CARD_LINES = (
         'Dragon Ball',
         'Dragon Ball Super Card Game',
         KIND_TCG,
-        _named('dragon ball', 'dragonball'),
+        # "Super": the Dragon Ball Z games on the shelves are board games.
+        _named('dragon ball super', 'dragonball super'),
     ),
     CardLine('digimon', 'Digimon', 'Digimon Card Game', KIND_TCG, _named('digimon')),
     CardLine(
@@ -85,8 +88,10 @@ CARD_LINES = (
         'LotR',
         'The Lord of the Rings: The Card Game',
         KIND_LCG,
-        # "card ga": one shop cuts the name off there.
-        _named('lord of the rings', 'lotr') & _named('lcg', 'card ga'),
+        # "card ga": one shop cuts the name off there. Rhosgobel: one shop names the
+        # pack without the game.
+        _named('lord of the rings', 'lotr') & _named('lcg', 'card ga')
+        | _named('a journey to rhosgobel'),
     ),
     CardLine('star-realms', 'Star Realms', 'Star Realms', KIND_DECKBUILDER, _named('star realms')),
     CardLine('hero-realms', 'Hero Realms', 'Hero Realms', KIND_DECKBUILDER, _named('hero realms')),

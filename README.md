@@ -19,9 +19,10 @@ so imperfect: a shop's own site, where every link here ends up, is the final wor
 - **Covers the market.** 17 shop scrapers (14 live), joined to BGG identity so the same game
   across shops is one game. Browsable by category (board and card games, tabletop, RPG,
   accessories, bundles, other); in stock leads under any search or sort (Stock won't sort).
-- **Card games, one line at a time** (`/card/<line>/`). 12 lines in three kinds (trading, living,
-  deckbuilders), matched by listing name (`main/card_games.py`; no match, no tab); search and
-  sort work inside one. `/card/` opens on Magic, or the last line picked (`bggd.cardLine`).
+- **Card games, one line at a time** (`/card/<line>/`), the outer filter under search and sort:
+  12 lines in three kinds (trading, living, deckbuilders), matched by name (`main/card_games.py`;
+  no match, no tab). `/card/` opens on Magic or the last pick (`bggd.cardLine`). Card Game was
+  re-sorted to the 12 on 2026-12-04 (backup: droplet `~/cardsort/`); scrapers set category on create.
 - **Sleeves by card size** (`/sleeves`). Every sleeve whose size the shop printed in its
   name. Sold-out sleeves sit at the bottom under any sort, struck through, at their last
   in-stock price. A card's width × height ranks the sheet in the browser: sizes within
@@ -94,7 +95,6 @@ bypass the VPN. Both shops took ~17 min on 2026-11-17. **Bare-IP requests** (sca
 |---|---|
 | Backend | Django 5.1 on Python 3.11+ |
 | Data | SQLite (>1 GB of price history) |
-| Frontend | Server-rendered Django templates, Bootstrap 5.3, htmx — no SPA |
-| Tables, filters, graphs | django-tables2, django-filter; Plotly, rendered server-side |
+| Frontend | Server-rendered Django templates, Bootstrap 5.3, htmx — no SPA; django-tables2, django-filter; Plotly, rendered server-side |
 | Scraping | requests, BeautifulSoup, Botasaurus |
 | Hosting | DigitalOcean droplet (Ubuntu 24.10, EOL) behind nginx 1.31 mainline from nginx.org, held because its GeoIP2 module is built locally (`deploy/build-geoip2-module.sh`; upgrade steps in `scripts/deploy.md` §13); deployed by GitHub Actions on a `v*` tag |
